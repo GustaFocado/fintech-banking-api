@@ -1,4 +1,4 @@
-package program;
+package application;
 
 public class Program {
     

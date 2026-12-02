@@ -1,48 +1,51 @@
-package entities;
+package application.model.entities;
+
+import java.math.BigDecimal;
 
 public class BusinessAccount extends Account {
 
-    private double transactionFee;
-    private double creditLimit;
+    private BigDecimal transactionFee;
+    private BigDecimal creditLimit;
 
-    public BusinessAccount(double balance, String holderName, int number, double transactionFee, double creditLimit) {
+    public BusinessAccount(BigDecimal balance, String holderName, int number, BigDecimal transactionFee, BigDecimal creditLimit) {
         super(balance, holderName, number);
-        this.transactionFee = transactionFee;
-        this.creditLimit = creditLimit;
+        this.transactionFee = normalizeMoney(transactionFee);
+        this.creditLimit = normalizeMoney(creditLimit);
     }
 
-    public double getTransactionFee() {
+    public BigDecimal getTransactionFee() {
         return transactionFee;
     }
 
-    public void setTransactionFee(double transactionFee) {
-        this.transactionFee = transactionFee;
+    public void setTransactionFee(BigDecimal transactionFee) {
+        this.transactionFee = normalizeMoney(transactionFee);
     }
 
-    public double getCreditLimit() {
+    public BigDecimal getCreditLimit() {
         return creditLimit;
     }
 
-    public void setCreditLimit(double creditLimit) {
-        this.creditLimit = creditLimit;
+    public void setCreditLimit(BigDecimal creditLimit) {
+        this.creditLimit = normalizeMoney(creditLimit);
     }
 
     public void applyTransactionFee() {
-        if (transactionFee < 0) {
+        if (transactionFee.signum() < 0) {
             throw new IllegalStateException("The transaction fee cannot be negative.");
         }
 
-        if (transactionFee > 0) {
+        if (transactionFee.signum() > 0) {
             withdraw(transactionFee);
         }
     }
 
     @Override
-    public void loan(double amount) {
-        if (amount > creditLimit) {
+    public void loan(BigDecimal amount) {
+        BigDecimal loanAmount = normalizeMoney(amount);
+        if (loanAmount.compareTo(creditLimit) > 0) {
             throw new IllegalArgumentException("The loan amount exceeds the credit limit.");
         }
 
-        super.loan(amount);
+        super.loan(loanAmount);
     }
 }

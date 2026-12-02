@@ -1,22 +1,34 @@
 package application.model.entities;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.UUID;
+
 public class Account {
 
-    private double balance;
+    private final UUID id = UUID.randomUUID();
+    private BigDecimal balance;
     private String holderName;
     private final int number;
 
-    public Account(double balance, String holderName, int number) {
-        validateBalance(balance);
+    public Account(BigDecimal balance, String holderName, int number) {
+        BigDecimal initialBalance = normalizeMoney(balance);
+        if (initialBalance.signum() < 0) {
+            throw new IllegalArgumentException("The balance cannot be negative.");
+        }
         validateHolderName(holderName);
         validateNumber(number);
 
-        this.balance = balance;
-        this.holderName = holderName;
+        this.balance = initialBalance;
+        this.holderName = holderName.strip();
         this.number = number;
     }
 
-    public double getBalance() {
+    public UUID getId() {
+        return id;
+    }
+
+    public BigDecimal getBalance() {
         return balance;
     }
 
@@ -26,61 +38,67 @@ public class Account {
 
     public void setHolderName(String holderName) {
         validateHolderName(holderName);
-        this.holderName = holderName;
+        this.holderName = holderName.strip();
     }
-
 
     public int getNumber() {
         return number;
     }
 
+    public final void deposit(BigDecimal amount) {
+        balance = balance.add(positiveAmount(amount, "deposit"));
+    }
 
-    public void withdraw(double amount) {
-        validatePositiveAmount(amount, "withdrawal");
+    public final void withdraw(BigDecimal amount) {
+        BigDecimal withdrawal = positiveAmount(amount, "withdrawal");
 
-        if (amount > balance) {
+        if (withdrawal.compareTo(balance) > 0) {
             throw new IllegalArgumentException("Insufficient balance");
         }
 
-        balance -= amount;
+        balance = balance.subtract(withdrawal);
     }
 
-    public void transfer(Account destination, double amount) {
+    public void transfer(Account destination, BigDecimal amount) {
         if (destination == null) {
             throw new IllegalArgumentException("The destination account cannot be null.");
         }
 
-        if (destination == this) {
+        if (destination.number == number) {
             throw new IllegalArgumentException("The destination account must be different from the source account.");
         }
 
-        validatePositiveAmount(amount, "transfer");
-        destination.validateBalance(destination.balance + amount);
-        withdraw(amount);
-        destination.balance += amount;
+        BigDecimal transferAmount = positiveAmount(amount, "transfer");
+        BigDecimal destinationBalance = destination.balance.add(transferAmount);
+        withdraw(transferAmount);
+        destination.balance = destinationBalance;
     }
 
-    public void loan(double amount) {
-        validatePositiveAmount(amount, "loan");
-        validateBalance(balance + amount);
-
-        balance += amount;
+    public void loan(BigDecimal amount) {
+        deposit(positiveAmount(amount, "loan"));
     }
 
-    private void validateBalance(double balance) {
-        if (!Double.isFinite(balance) || balance < 0) {
-            throw new IllegalArgumentException("The balance must be finite and cannot be negative.");
+    static BigDecimal normalizeMoney(BigDecimal amount) {
+        if (amount == null) {
+            throw new IllegalArgumentException("The amount cannot be null.");
+        }
+        try {
+            return amount.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("The amount cannot contain fractions of a cent.", exception);
         }
     }
 
-    private void validatePositiveAmount(double amount, String operation) {
-        if (!Double.isFinite(amount) || amount <= 0) {
-            throw new IllegalArgumentException("The " + operation + " amount must be finite and positive.");
+    private static BigDecimal positiveAmount(BigDecimal amount, String operation) {
+        BigDecimal normalized = normalizeMoney(amount);
+        if (normalized.signum() <= 0) {
+            throw new IllegalArgumentException("The " + operation + " amount must be positive.");
         }
+        return normalized;
     }
 
     private void validateHolderName(String holderName) {
-        if (holderName == null || holderName.trim().isEmpty()) {
+        if (holderName == null || holderName.isBlank()) {
             throw new IllegalArgumentException("The holder name cannot be null or empty.");
         }
     }
@@ -89,7 +107,5 @@ public class Account {
         if (number <= 0) {
             throw new IllegalArgumentException("The account number must be positive.");
         }
-
     }
-    
 }
