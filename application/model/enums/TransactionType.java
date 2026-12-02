@@ -1,5 +1,7 @@
 package application.model.enums;
 
-public class TransactionType {
-    
+public enum TransactionType {
+    DEPOSIT,
+    WITHDRAWAL,
+    TRANSFER
 }

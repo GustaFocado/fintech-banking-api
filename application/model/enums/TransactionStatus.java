@@ -1,5 +1,7 @@
 package application.model.enums;
 
-public class TransactionStatus {
-    
+public enum TransactionStatus {
+    COMPLETED,
+    REJECTED,
+    UNDER_REVIEW
 }

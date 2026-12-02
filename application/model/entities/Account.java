@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.UUID;
 
-public class Account {
+public final class Account {
 
     private final UUID id = UUID.randomUUID();
     private BigDecimal balance;
@@ -45,11 +45,11 @@ public class Account {
         return number;
     }
 
-    public final void deposit(BigDecimal amount) {
+    public void deposit(BigDecimal amount) {
         balance = balance.add(positiveAmount(amount, "deposit"));
     }
 
-    public final void withdraw(BigDecimal amount) {
+    public void withdraw(BigDecimal amount) {
         BigDecimal withdrawal = positiveAmount(amount, "withdrawal");
 
         if (withdrawal.compareTo(balance) > 0) {
@@ -74,11 +74,7 @@ public class Account {
         destination.balance = destinationBalance;
     }
 
-    public void loan(BigDecimal amount) {
-        deposit(positiveAmount(amount, "loan"));
-    }
-
-    static BigDecimal normalizeMoney(BigDecimal amount) {
+    private static BigDecimal normalizeMoney(BigDecimal amount) {
         if (amount == null) {
             throw new IllegalArgumentException("The amount cannot be null.");
         }

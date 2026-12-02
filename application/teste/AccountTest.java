@@ -1,8 +1,6 @@
 package application.teste;
 
 import application.model.entities.Account;
-import application.model.entities.BusinessAccount;
-import application.model.entities.SavingsAccount;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -38,15 +36,6 @@ public class AccountTest {
         assertThrows(IllegalArgumentException.class, () -> new Account(new BigDecimal("-500"), "Teste", 123));
         assertThrows(IllegalArgumentException.class, () -> new Account(new BigDecimal("1.001"), "Teste", 123));
         assertThrows(IllegalArgumentException.class, () -> new Account(null, "Teste", 123));
-    }
-
-    @Test
-    void shouldRejectNegativeLoan() {
-        Account account = new Account(new BigDecimal("1000"), "Teste", 123);
-
-        assertThrows(IllegalArgumentException.class, () -> account.loan(new BigDecimal("-200")));
-
-        assertEquals(new BigDecimal("1000.00"), account.getBalance());
     }
 
     @Test
@@ -134,34 +123,4 @@ public class AccountTest {
         assertEquals(new BigDecimal("0.00"), sameNumber.getBalance());
     }
 
-    @Test
-    void shouldApplyExactSavingsInterestAndRejectFractionalCents() {
-        SavingsAccount account = new SavingsAccount(new BigDecimal("100.00"), "Poupanca", 125,
-                new BigDecimal("0.0125"));
-
-        account.applyInterest();
-        assertEquals(new BigDecimal("101.25"), account.getBalance());
-
-        account.setInterestRate(new BigDecimal("0.001"));
-        assertThrows(IllegalArgumentException.class, account::applyInterest);
-        assertEquals(new BigDecimal("101.25"), account.getBalance());
-    }
-
-    @Test
-    void shouldNormalizeBusinessFeeAndEnforceCreditLimit() {
-        BusinessAccount account = new BusinessAccount(new BigDecimal("10.00"), "Empresa", 126,
-                new BigDecimal("0.100"), new BigDecimal("2.000"));
-
-        assertEquals(new BigDecimal("0.10"), account.getTransactionFee());
-        assertEquals(new BigDecimal("2.00"), account.getCreditLimit());
-
-        account.applyTransactionFee();
-        assertEquals(new BigDecimal("9.90"), account.getBalance());
-
-        assertThrows(IllegalArgumentException.class, () -> account.loan(new BigDecimal("2.01")));
-        assertEquals(new BigDecimal("9.90"), account.getBalance());
-
-        account.loan(new BigDecimal("2.00"));
-        assertEquals(new BigDecimal("11.90"), account.getBalance());
-    }
 }
