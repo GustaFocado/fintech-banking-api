@@ -1,4 +1,4 @@
-package application.model.enums;
+package com.fintech.banking.model.enums;
 
 public enum TransactionType {
     DEPOSIT,

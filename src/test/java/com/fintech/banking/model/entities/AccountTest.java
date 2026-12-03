@@ -1,6 +1,5 @@
-package application.teste;
+package com.fintech.banking.model.entities;
 
-import application.model.entities.Account;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

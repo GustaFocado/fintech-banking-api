@@ -17,7 +17,19 @@ Construir uma API bancária começando pela modelagem em Java puro e evoluindo p
 
 ## Tecnologias
 
-- Java
+- Java 21
+- Maven
+- JUnit 5
+
+## Como executar os testes
+
+Com o JDK 21 e o Maven 3.9 ou superior disponíveis no terminal, rode o comando abaixo na raiz do repositório.
+
+```sh
+mvn test
+```
+
+O Maven compila o código em `src/main/java` e executa os testes em `src/test/java`.
 
 ## Status
 

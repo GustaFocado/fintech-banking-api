@@ -1,4 +1,4 @@
-package application.model.entities;
+package com.fintech.banking.model.entities;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -16,11 +16,11 @@ public final class Account {
         if (initialBalance.signum() < 0) {
             throw new IllegalArgumentException("The balance cannot be negative.");
         }
-        validateHolderName(holderName);
+        String normalizedHolderName = normalizeHolderName(holderName);
         validateNumber(number);
 
         this.balance = initialBalance;
-        this.holderName = holderName.strip();
+        this.holderName = normalizedHolderName;
         this.number = number;
     }
 
@@ -37,8 +37,7 @@ public final class Account {
     }
 
     public void setHolderName(String holderName) {
-        validateHolderName(holderName);
-        this.holderName = holderName.strip();
+        this.holderName = normalizeHolderName(holderName);
     }
 
     public int getNumber() {
@@ -93,13 +92,14 @@ public final class Account {
         return normalized;
     }
 
-    private void validateHolderName(String holderName) {
+    private static String normalizeHolderName(String holderName) {
         if (holderName == null || holderName.isBlank()) {
             throw new IllegalArgumentException("The holder name cannot be null or empty.");
         }
+        return holderName.strip();
     }
 
-    private void validateNumber(int number) {
+    private static void validateNumber(int number) {
         if (number <= 0) {
             throw new IllegalArgumentException("The account number must be positive.");
         }
