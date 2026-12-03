@@ -7,12 +7,16 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class AccountTest {
+    private final Client holder = new Client("Teste", "52998224725", "teste@example.com");
+    private final Client otherHolder = new Client("Outro", "01234567890", "outro@example.com");
+
     @Test
     void shouldDepositSuccessfully() {
-        Account account = new Account(new BigDecimal("1000"), "Teste", 123);
+        Account account = new Account(new BigDecimal("1000"), holder, 123);
 
         account.deposit(new BigDecimal("200"));
 
@@ -21,7 +25,7 @@ public class AccountTest {
 
     @Test
     void shouldRejectInvalidDepositsWithoutChangingBalance() {
-        Account account = new Account(BigDecimal.ZERO, "Teste", 123);
+        Account account = new Account(BigDecimal.ZERO, holder, 123);
 
         assertThrows(IllegalArgumentException.class, () -> account.deposit(new BigDecimal("-100")));
         assertThrows(IllegalArgumentException.class, () -> account.deposit(BigDecimal.ZERO));
@@ -32,14 +36,14 @@ public class AccountTest {
 
     @Test
     void shouldRejectInvalidInitialBalances() {
-        assertThrows(IllegalArgumentException.class, () -> new Account(new BigDecimal("-500"), "Teste", 123));
-        assertThrows(IllegalArgumentException.class, () -> new Account(new BigDecimal("1.001"), "Teste", 123));
-        assertThrows(IllegalArgumentException.class, () -> new Account(null, "Teste", 123));
+        assertThrows(IllegalArgumentException.class, () -> new Account(new BigDecimal("-500"), holder, 123));
+        assertThrows(IllegalArgumentException.class, () -> new Account(new BigDecimal("1.001"), holder, 123));
+        assertThrows(IllegalArgumentException.class, () -> new Account(null, holder, 123));
     }
 
     @Test
     void shouldRejectInvalidWithdrawalsWithoutChangingBalance() {
-        Account account = new Account(new BigDecimal("1000"), "Teste", 123);
+        Account account = new Account(new BigDecimal("1000"), holder, 123);
 
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(new BigDecimal("-1")));
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(BigDecimal.ZERO));
@@ -50,38 +54,43 @@ public class AccountTest {
     }
 
     @Test
-    void shouldRejectInvalidHolderNames() {
-        assertThrows(IllegalArgumentException.class, () -> new Account(BigDecimal.ZERO, "", 123));
-        assertThrows(IllegalArgumentException.class, () -> new Account(BigDecimal.ZERO, " \t", 123));
+    void shouldRejectNullHolder() {
         assertThrows(IllegalArgumentException.class, () -> new Account(BigDecimal.ZERO, null, 123));
     }
 
     @Test
     void shouldRejectNonPositiveAccountNumbers() {
-        assertThrows(IllegalArgumentException.class, () -> new Account(BigDecimal.ZERO, "Teste", 0));
-        assertThrows(IllegalArgumentException.class, () -> new Account(BigDecimal.ZERO, "Teste", -1));
+        assertThrows(IllegalArgumentException.class, () -> new Account(BigDecimal.ZERO, holder, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Account(BigDecimal.ZERO, holder, -1));
     }
 
     @Test
-    void shouldNormalizeHolderNameAndKeepAccountIdentity() {
-        Account account = new Account(BigDecimal.ZERO, " Teste ", 123);
+    void shouldKeepHolderAndAccountIdentity() {
+        Account account = new Account(BigDecimal.ZERO, holder, 123);
         UUID id = account.getId();
 
         assertNotNull(id);
-        assertEquals("Teste", account.getHolderName());
-
-        account.setHolderName(" Novo Nome ");
-        assertThrows(IllegalArgumentException.class, () -> account.setHolderName(" "));
-
-        assertEquals("Novo Nome", account.getHolderName());
-        assertEquals(id, account.getId());
+        assertSame(holder, account.getHolder());
         assertEquals(123, account.getNumber());
-        assertNotEquals(id, new Account(BigDecimal.ZERO, "Outra Conta", 124).getId());
+        assertNotEquals(id, new Account(BigDecimal.ZERO, holder, 124).getId());
+    }
+
+    @Test
+    void shouldTransferBetweenAccountsWithTheSameHolder() {
+        Account source = new Account(new BigDecimal("1.00"), holder, 123);
+        Account destination = new Account(BigDecimal.ZERO, holder, 124);
+
+        source.transfer(destination, new BigDecimal("0.25"));
+
+        assertSame(holder, source.getHolder());
+        assertSame(holder, destination.getHolder());
+        assertEquals(new BigDecimal("0.75"), source.getBalance());
+        assertEquals(new BigDecimal("0.25"), destination.getBalance());
     }
 
     @Test
     void shouldCalculateExactCentsAndAllowWithdrawingTheEntireBalance() {
-        Account account = new Account(new BigDecimal("0.100"), "Teste", 123);
+        Account account = new Account(new BigDecimal("0.100"), holder, 123);
         assertEquals(new BigDecimal("0.10"), account.getBalance());
 
         account.deposit(new BigDecimal("0.20"));
@@ -93,8 +102,8 @@ public class AccountTest {
 
     @Test
     void shouldDebitSourceAndCreditDestinationOnTransfer() {
-        Account source = new Account(new BigDecimal("1.00"), "Origem", 123);
-        Account destination = new Account(new BigDecimal("2.00"), "Destino", 124);
+        Account source = new Account(new BigDecimal("1.00"), holder, 123);
+        Account destination = new Account(new BigDecimal("2.00"), otherHolder, 124);
 
         source.transfer(destination, new BigDecimal("0.10"));
 
@@ -104,9 +113,9 @@ public class AccountTest {
 
     @Test
     void shouldRejectInvalidTransfersWithoutChangingEitherBalance() {
-        Account source = new Account(new BigDecimal("1.00"), "Origem", 123);
-        Account destination = new Account(new BigDecimal("2.00"), "Destino", 124);
-        Account sameNumber = new Account(BigDecimal.ZERO, "Mesmo Numero", 123);
+        Account source = new Account(new BigDecimal("1.00"), holder, 123);
+        Account destination = new Account(new BigDecimal("2.00"), otherHolder, 124);
+        Account sameNumber = new Account(BigDecimal.ZERO, holder, 123);
 
         assertThrows(IllegalArgumentException.class, () -> source.transfer(source, BigDecimal.ONE));
         assertThrows(IllegalArgumentException.class, () -> source.transfer(sameNumber, BigDecimal.ONE));

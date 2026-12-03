@@ -8,19 +8,21 @@ public final class Account {
 
     private final UUID id = UUID.randomUUID();
     private BigDecimal balance;
-    private String holderName;
+    private final Client holder;
     private final int number;
 
-    public Account(BigDecimal balance, String holderName, int number) {
+    public Account(BigDecimal balance, Client holder, int number) {
         BigDecimal initialBalance = normalizeMoney(balance);
         if (initialBalance.signum() < 0) {
             throw new IllegalArgumentException("The balance cannot be negative.");
         }
-        String normalizedHolderName = normalizeHolderName(holderName);
+        if (holder == null) {
+            throw new IllegalArgumentException("The account holder cannot be null.");
+        }
         validateNumber(number);
 
         this.balance = initialBalance;
-        this.holderName = normalizedHolderName;
+        this.holder = holder;
         this.number = number;
     }
 
@@ -32,12 +34,8 @@ public final class Account {
         return balance;
     }
 
-    public String getHolderName() {
-        return holderName;
-    }
-
-    public void setHolderName(String holderName) {
-        this.holderName = normalizeHolderName(holderName);
+    public Client getHolder() {
+        return holder;
     }
 
     public int getNumber() {
@@ -90,13 +88,6 @@ public final class Account {
             throw new IllegalArgumentException("The " + operation + " amount must be positive.");
         }
         return normalized;
-    }
-
-    private static String normalizeHolderName(String holderName) {
-        if (holderName == null || holderName.isBlank()) {
-            throw new IllegalArgumentException("The holder name cannot be null or empty.");
-        }
-        return holderName.strip();
     }
 
     private static void validateNumber(int number) {
